@@ -29,3 +29,9 @@ services:
       PAYMENTS_URL: http://payments:8000
     ports: ["8001:8000"]
     depends_on: [payments]
+
+  prometheus:
+    image: prom/prometheus
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports: ["9091:9090"]

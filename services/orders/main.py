@@ -1,8 +1,10 @@
+from prometheus_fastapi_instrumentator import Instrumentator
 import os
 import httpx
 from fastapi import FastAPI, HTTPException
 
 app = FastAPI(title="orders")
+Instrumentator(excluded_handlers=["/metrics"]).instrument(app).expose(app)
 PAYMENTS_URL = os.getenv("PAYMENTS_URL", "http://127.0.0.1:8002")
 
 @app.post("/order")

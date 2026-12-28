@@ -1,5 +1,7 @@
+from prometheus_fastapi_instrumentator import Instrumentator
 import os
 from contextlib import asynccontextmanager
+
 import psycopg
 from fastapi import FastAPI
 
@@ -14,7 +16,7 @@ async def lifespan(app):
     yield
 
 app = FastAPI(title="inventory", lifespan=lifespan)
-
+Instrumentator(excluded_handlers=["/metrics"]).instrument(app).expose(app)
 @app.post("/reserve")
 def reserve():
     with psycopg.connect(DB_URL, connect_timeout=2) as conn:
