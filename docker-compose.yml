@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: devpass
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1"]
+      interval: 2s
+      retries: 20
+
+  inventory:
+    build: {context: ., args: {SERVICE: inventory}}
+    environment:
+      DB_URL: postgresql://postgres:devpass@db:5432/postgres
+    ports: ["8003:8000"]
+    depends_on:
+      db: {condition: service_healthy}
+
+  payments:
+    build: {context: ., args: {SERVICE: payments}}
+    environment:
+      INVENTORY_URL: http://inventory:8000
+    ports: ["8002:8000"]
+    depends_on: [inventory]
+
+  orders:
+    build: {context: ., args: {SERVICE: orders}}
+    environment:
+      PAYMENTS_URL: http://payments:8000
+    ports: ["8001:8000"]
+    depends_on: [payments]
