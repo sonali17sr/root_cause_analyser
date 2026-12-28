@@ -1,7 +1,24 @@
+import os
+from contextlib import asynccontextmanager
+import psycopg
 from fastapi import FastAPI
 
-app = FastAPI(title="inventory")
+DB_URL = os.getenv("DB_URL", "postgresql://postgres:devpass@127.0.0.1:5433/postgres")
+
+@asynccontextmanager
+async def lifespan(app):
+    with psycopg.connect(DB_URL) as conn:
+        conn.execute("""CREATE TABLE IF NOT EXISTS reservations (
+            id SERIAL PRIMARY KEY,
+            created_at TIMESTAMP DEFAULT now())""")
+    yield
+
+app = FastAPI(title="inventory", lifespan=lifespan)
 
 @app.post("/reserve")
 def reserve():
-    return {"reserved": True}
+    with psycopg.connect(DB_URL, connect_timeout=2) as conn:
+        row = conn.execute(
+            "INSERT INTO reservations DEFAULT VALUES RETURNING id"
+        ).fetchone()
+    return {"reserved": True, "reservation_id": row[0]}
