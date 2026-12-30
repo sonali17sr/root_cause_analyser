@@ -1,3 +1,4 @@
+import json
 import math
 import statistics
 import time
@@ -33,7 +34,7 @@ bad_count = {s: 0 for s in SERVICES}
 first_bad = {}
 while True:
     up, errors, latency = query("up"), query(ERRORS), query(LATENCY)
-    alerts = []
+    alerts, evidence = [], {}
     for s in SERVICES:
         problems = []
         if up.get(s, 0) == 0:
@@ -52,10 +53,15 @@ while True:
 
         if bad_count[s] >= 3:
             alerts.append(s)
-            print(f"ALERT {s}: {', '.join(problems)}")
+            evidence[s] = ", ".join(problems)
+            print(f"ALERT {s}: {evidence[s]}")
 
-    if alerts:
-        score, cause, reasons = rank(alerts, first_bad)[0]
+    ranked = rank(alerts, first_bad) if alerts else []
+    if ranked:
+        score, cause, reasons = ranked[0]
         print(f"ROOT CAUSE: {cause} (score {score}): {'; '.join(reasons)}")
-    print("---")
+
+    with open("analyser/state.json", "w") as f:
+        json.dump({"time": time.time(), "evidence": evidence, "ranked": ranked}, f)
+    print("---", flush=True)
     time.sleep(5)
