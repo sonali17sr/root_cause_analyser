@@ -13,10 +13,16 @@ LATENCY = ('sum by (job) (rate(http_request_duration_seconds_sum[30s]))'
            ' / sum by (job) (rate(http_request_duration_seconds_count[30s]))')
 
 def query(q):
-    data = httpx.get(PROM, params={"query": q}).json()["data"]["result"]
+    while True:
+        try:
+            reply = httpx.get(PROM, params={"query": q}, timeout=3)
+            data = reply.json()["data"]["result"]
+            break
+        except (httpx.HTTPError, ValueError, KeyError):
+            print("Can't reach Prometheus, retrying in 5s...", flush=True)
+            time.sleep(5)
     values = {d["metric"]["job"]: float(d["value"][1]) for d in data}
     return {k: v for k, v in values.items() if not math.isnan(v)}
-
 def too_high(value, history, min_change):
     limit = max(3 * statistics.stdev(history), min_change)
     return value - statistics.mean(history) > limit
